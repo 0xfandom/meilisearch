@@ -504,7 +504,7 @@ async fn search_multi_local(
 
         let filter = filter
             .as_ref()
-            .and_then(|f| parse_filter(f, Code::InvalidSearchFilter, features).transpose())
+            .and_then(|f| parse_filter(f, Code::InvalidSearchFilter, features, None).transpose())
             .map(|f| {
                 f.and_then(|f| {
                     Ok(filter_into_index_filter(
@@ -557,7 +557,7 @@ async fn search_local(
             search_kind(&search_query, &index_scheduler, index_uid.to_string(), &index)?;
         let filter = match &search_query.filter {
             Some(filter) => {
-                let filter = parse_filter(filter, Code::InvalidSearchFilter, features)?;
+                let filter = parse_filter(filter, Code::InvalidSearchFilter, features, None)?;
                 filter
                     .map(|f| {
                         filter_into_index_filter(

@@ -127,7 +127,7 @@ pub async fn perform_federated_search(
             .enumerate()
             .map(|(query_index, (index_uid, filter))| match filter {
                 Some(filter) => {
-                    let filter = parse_filter(filter, Code::InvalidSearchFilter, features)
+                    let filter = parse_filter(filter, Code::InvalidSearchFilter, features, None)
                         .with_index(query_index)?;
 
                     Ok((index_uid.clone(), filter))
@@ -150,7 +150,7 @@ pub async fn perform_federated_search(
             .map(|(query_index, f)| {
                 f.as_ref()
                     .and_then(|f| {
-                        parse_local_index_filter(f, features, Code::InvalidSearchFilter)
+                        parse_local_index_filter(f, None, features, Code::InvalidSearchFilter)
                             .with_index(query_index)
                             .transpose()
                     })

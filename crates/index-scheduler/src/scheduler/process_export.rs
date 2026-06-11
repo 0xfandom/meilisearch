@@ -89,7 +89,12 @@ impl IndexScheduler {
                 .as_ref()
                 .map(|f| {
                     // evaluate index filter
-                    parse_local_index_filter(f, self.features(), Code::InvalidSearchFilter)
+                    parse_local_index_filter(
+                        f,
+                        Some(uid),
+                        self.features(),
+                        Code::InvalidSearchFilter,
+                    )
                 })
                 .transpose()?
                 .flatten();

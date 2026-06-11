@@ -362,7 +362,12 @@ async fn process_search_request(
 
     let filter = match &query.filter {
         Some(filter) => {
-            let filter = parse_filter(filter, Code::InvalidSearchFilter, features)?;
+            let filter = parse_filter(
+                filter,
+                Code::InvalidSearchFilter,
+                features,
+                Some(index_uid.as_str()),
+            )?;
             filter
                 .map(|f| {
                     if features.runtime_features().foreign_keys && f.use_foreign_filter().is_some()

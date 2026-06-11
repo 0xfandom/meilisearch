@@ -1754,7 +1754,7 @@ pub fn perform_search(
 
     let filter = match &query.filter {
         Some(filter) => {
-            let filter = parse_filter(filter, Code::InvalidSearchFilter, features)?;
+            let filter = parse_filter(filter, Code::InvalidSearchFilter, features, None)?;
             filter
                 .map(|f| {
                     filter_into_index_filter(f, index, &rtxn, index_scheduler, progress, &index_uid)
@@ -2541,7 +2541,7 @@ pub fn perform_similar(
     );
 
     if let Some(ref filter) = filter {
-        if let Some(filter) = parse_filter(filter, Code::InvalidSimilarFilter, features)? {
+        if let Some(filter) = parse_filter(filter, Code::InvalidSimilarFilter, features, None)? {
             let filter = filter_into_index_filter(
                 filter,
                 &index,

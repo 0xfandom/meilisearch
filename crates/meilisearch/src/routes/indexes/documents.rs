@@ -727,8 +727,12 @@ async fn documents_by_query(
 
         let filter = &filter;
         let filter = if let Some(filter) = filter {
-            let filter =
-                parse_filter(filter, Code::InvalidDocumentFilter, index_scheduler.features())?;
+            let filter = parse_filter(
+                filter,
+                Code::InvalidDocumentFilter,
+                index_scheduler.features(),
+                None,
+            )?;
             filter
                 .map(|f| {
                     filter_into_index_filter(
@@ -1485,6 +1489,7 @@ pub async fn delete_documents_by_filter(
     // we ensure the filter is well formed before enqueuing it
     parse_local_index_filter(
         &filter.filter,
+        None,
         index_scheduler.features(),
         Code::InvalidDocumentFilter,
     )?
@@ -1651,8 +1656,13 @@ pub async fn edit_documents_by_function(
 
     if let Some(ref filter) = body.filter {
         // we ensure the filter is well formed before enqueuing it
-        parse_local_index_filter(filter, index_scheduler.features(), Code::InvalidDocumentFilter)?
-            .ok_or(MeilisearchHttpError::EmptyFilter)?;
+        parse_local_index_filter(
+            filter,
+            Some(index_uid.as_str()),
+            index_scheduler.features(),
+            Code::InvalidDocumentFilter,
+        )?
+        .ok_or(MeilisearchHttpError::EmptyFilter)?;
     }
     let task = KindWithContent::DocumentEdition {
         index_uid: index_uid.clone(),

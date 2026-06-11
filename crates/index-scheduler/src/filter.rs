@@ -325,29 +325,36 @@ pub fn retrieve_foreign_keys_settings<'a>(
     Ok(foreign_keys_settings)
 }
 
-pub fn parse_filter(
-    facets: &Value,
+pub fn parse_filter<'a>(
+    facets: &'a Value,
     filter_parsing_error_code: Code,
     features: RoFeatures,
-) -> Result<Option<Filter<'_>>> {
+    index_uid: Option<&str>,
+) -> Result<Option<Filter<'a>>> {
     let filter = match facets {
         Value::String(expr) => Filter::from_str(expr).map_err(|e| {
-            Error::Milli { error: e, index_uid: None }
+            Error::Milli { error: e, index_uid: index_uid.map(String::from) }
                 .with_custom_error_code(filter_parsing_error_code)
         }),
         Value::Array(arr) => {
-            parse_filter_array(arr, filter_parsing_error_code).map_err(|e| e.into())
+            parse_filter_array(arr, filter_parsing_error_code, index_uid).map_err(|e| e.into())
         }
-        v => Err(invalid_filter_syntax_error(&["String", "Array"], v, filter_parsing_error_code)),
+        v => Err(invalid_filter_syntax_error(
+            &["String", "Array"],
+            v,
+            filter_parsing_error_code,
+            index_uid,
+        )),
     }?;
 
-    check_filter_experimental_features(filter, features)
+    check_filter_experimental_features(filter, features, index_uid)
 }
 
-fn check_filter_experimental_features(
-    filter: Option<Filter<'_>>,
+fn check_filter_experimental_features<'a>(
+    filter: Option<Filter<'a>>,
     features: RoFeatures,
-) -> Result<Option<Filter<'_>>> {
+    index_uid: Option<&str>,
+) -> Result<Option<Filter<'a>>> {
     if let Some(ref filter) = filter {
         // If the contains operator is used while the contains filter feature is not enabled, errors out
         if let Some((token, error)) =
@@ -355,7 +362,7 @@ fn check_filter_experimental_features(
         {
             return Err(Error::Milli {
                 error: token.to_external_error(error).into(),
-                index_uid: None,
+                index_uid: index_uid.map(String::from),
             }
             .with_custom_error_code(Code::FeatureNotEnabled));
         }
@@ -367,7 +374,7 @@ fn check_filter_experimental_features(
         {
             return Err(Error::Milli {
                 error: token.to_external_error(error).into(),
-                index_uid: None,
+                index_uid: index_uid.map(String::from),
             }
             .with_custom_error_code(Code::FeatureNotEnabled));
         }
@@ -378,7 +385,7 @@ fn check_filter_experimental_features(
         {
             return Err(Error::Milli {
                 error: token.to_external_error(error).into(),
-                index_uid: None,
+                index_uid: index_uid.map(String::from),
             }
             .with_custom_error_code(Code::FeatureNotEnabled));
         }
@@ -389,7 +396,7 @@ fn check_filter_experimental_features(
         {
             return Err(Error::Milli {
                 error: token.to_external_error(error).into(),
-                index_uid: None,
+                index_uid: index_uid.map(String::from),
             }
             .with_custom_error_code(Code::FeatureNotEnabled));
         }
@@ -398,7 +405,11 @@ fn check_filter_experimental_features(
     Ok(filter)
 }
 
-fn parse_filter_array(arr: &'_ [Value], code: Code) -> Result<Option<Filter<'_>>> {
+fn parse_filter_array<'a>(
+    arr: &'a [Value],
+    code: Code,
+    index_uid: Option<&str>,
+) -> Result<Option<Filter<'a>>> {
     let mut ands = Vec::new();
     for value in arr {
         match value {
@@ -409,14 +420,24 @@ fn parse_filter_array(arr: &'_ [Value], code: Code) -> Result<Option<Filter<'_>>
                     match value {
                         Value::String(s) => ors.push(s.as_str()),
                         v => {
-                            return Err(invalid_filter_syntax_error(&["String"], v, code));
+                            return Err(invalid_filter_syntax_error(
+                                &["String"],
+                                v,
+                                code,
+                                index_uid,
+                            ));
                         }
                     }
                 }
                 ands.push(Either::Left(ors));
             }
             v => {
-                return Err(invalid_filter_syntax_error(&["String", "[String]"], v, code));
+                return Err(invalid_filter_syntax_error(
+                    &["String", "[String]"],
+                    v,
+                    code,
+                    index_uid,
+                ));
             }
         }
     }
@@ -425,24 +446,36 @@ fn parse_filter_array(arr: &'_ [Value], code: Code) -> Result<Option<Filter<'_>>
         .map_err(|e| Error::Milli { error: e, index_uid: None }.with_custom_error_code(code))
 }
 
-fn invalid_filter_syntax_error(expected: &[&str], found: &Value, code: Code) -> Error {
+fn invalid_filter_syntax_error(
+    expected: &[&str],
+    found: &Value,
+    code: Code,
+    index_uid: Option<&str>,
+) -> Error {
     let error = milli::Error::UserError(milli::UserError::InvalidFilter(format!(
         "Invalid syntax for the filter parameter: `expected {}, found: {}`.",
         expected.join(", "),
         found.to_string()
     )));
 
-    Error::Milli { error, index_uid: None }.with_custom_error_code(code)
+    Error::Milli { error, index_uid: index_uid.map(String::from) }.with_custom_error_code(code)
 }
 
-fn unsupported_foreign_filter_error(filter: FilterCondition<'_>, code: Code) -> Error {
+fn unsupported_foreign_filter_error(
+    filter: FilterCondition<'_>,
+    code: Code,
+    index_uid: Option<&str>,
+) -> Error {
     let FilterCondition::Foreign { fid, op: _ } = filter else { unreachable!() };
     let error = milli::Error::UserError(milli::UserError::InvalidFilter(String::from(
         "Filter condition `_foreign` is not supported for this endpoint.",
     )));
 
-    Error::Milli { error: fid.to_external_error(error).into(), index_uid: None }
-        .with_custom_error_code(code)
+    Error::Milli {
+        error: fid.to_external_error(error).into(),
+        index_uid: index_uid.map(String::from),
+    }
+    .with_custom_error_code(code)
 }
 
 /// Parse an index filter from a JSON value
@@ -453,12 +486,15 @@ fn unsupported_foreign_filter_error(filter: FilterCondition<'_>, code: Code) -> 
 /// - if a foreign filter is encountered, return an error "Unsupported foreign filter"
 pub fn parse_local_index_filter<'a>(
     filter: &'a Value,
+    index_uid: Option<&str>,
     features: RoFeatures,
     code: Code,
 ) -> Result<Option<IndexFilter<'a>>> {
-    let Some(Filter { condition }) = parse_filter(filter, code, features)? else { return Ok(None) };
+    let Some(Filter { condition }) = parse_filter(filter, code, features, index_uid)? else {
+        return Ok(None);
+    };
     let condition = condition_to_index_condition(condition, &mut |filter| {
-        Err(unsupported_foreign_filter_error(filter, code))
+        Err(unsupported_foreign_filter_error(filter, code, index_uid))
     })?;
 
     Ok(Some(IndexFilter { condition }))
