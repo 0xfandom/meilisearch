@@ -275,18 +275,18 @@ async fn test_both_apis() {
         "breed": "Beagle"
       },
       {
-        "id": 2,
-        "name": "Vénus",
-        "gender": "F",
-        "birthyear": 2003,
-        "breed": "Jack Russel Terrier"
-      },
-      {
         "id": 3,
         "name": "Max",
         "gender": "M",
         "birthyear": 1995,
         "breed": "Labrador Retriever"
+      },
+      {
+        "id": 2,
+        "name": "Vénus",
+        "gender": "F",
+        "birthyear": 2003,
+        "breed": "Jack Russel Terrier"
       }
     ]
     "###);
