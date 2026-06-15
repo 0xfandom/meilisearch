@@ -93,7 +93,7 @@ impl IndexScheduler {
                         f,
                         Some(uid),
                         self.features(),
-                        Code::InvalidSearchFilter,
+                        Code::InvalidDocumentFilter,
                     )
                 })
                 .transpose()?
