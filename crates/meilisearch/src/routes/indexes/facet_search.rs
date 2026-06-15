@@ -507,14 +507,14 @@ async fn search_multi_local(
             .and_then(|f| parse_filter(f, Code::InvalidSearchFilter, features, None).transpose())
             .map(|f| {
                 f.and_then(|f| {
-                    Ok(filter_into_index_filter(
+                    filter_into_index_filter(
                         f,
                         &index,
                         &rtxn,
                         &index_scheduler,
                         &progress_clone,
                         &index_uid,
-                    )?)
+                    )
                 })
             })
             .transpose()?;

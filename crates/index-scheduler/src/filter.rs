@@ -336,9 +336,7 @@ pub fn parse_filter<'a>(
             Error::Milli { error: e, index_uid: index_uid.map(String::from) }
                 .with_custom_error_code(filter_parsing_error_code)
         }),
-        Value::Array(arr) => {
-            parse_filter_array(arr, filter_parsing_error_code, index_uid).map_err(|e| e.into())
-        }
+        Value::Array(arr) => parse_filter_array(arr, filter_parsing_error_code, index_uid),
         v => Err(invalid_filter_syntax_error(
             &["String", "Array"],
             v,
@@ -455,7 +453,7 @@ fn invalid_filter_syntax_error(
     let error = milli::Error::UserError(milli::UserError::InvalidFilter(format!(
         "Invalid syntax for the filter parameter: `expected {}, found: {}`.",
         expected.join(", "),
-        found.to_string()
+        found
     )));
 
     Error::Milli { error, index_uid: index_uid.map(String::from) }.with_custom_error_code(code)
